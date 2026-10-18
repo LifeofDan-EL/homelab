@@ -38,6 +38,11 @@ The core infrastructure is built on [**Proxmox VE**](https://www.proxmox.com/en/
 
 ### Topology Diagram
 
+<img src="./docs/topology.svg" alt="Homelab topology: clients, ingress, the Proxmox host and outside services" width="100%">
+
+<details>
+<summary>Mermaid version</summary>
+
 ```mermaid
 graph TD
     Internet["Internet: Starlink"] --> Router["Router: Flint 2<br/>(AdGuard Home)"]
@@ -65,6 +70,7 @@ graph TD
 
         %% Business Apps
         subgraph Business_Apps ["Business Apps"]
+            LXC_Twenty["LXC 112: Twenty"]
             LXC_ERPNext["LXC 113: ERPNext"]
         end
 
@@ -78,6 +84,11 @@ graph TD
         %% Ubuntu Playground
         subgraph VM_Coolify ["VM 108: Ubuntu Playground"]
              App_Coolify["Coolify"]
+        end
+
+        %% Dokploy Server
+        subgraph VM_Dokploy ["VM 110: Dokploy Server"]
+             App_Dokploy["Dokploy"]
         end
 
         %% Main Docker Stacks
@@ -103,10 +114,14 @@ graph TD
     Router --> LXC_Docker
     Router --> LXC_Z2M
     Router --> LXC_Vault
+    Router --> LXC_Twenty
     Router --> LXC_ERPNext
     Router --> Container_QuikDB
     Router --> App_Coolify
+    Router --> App_Dokploy
 ```
+
+</details>
 
 ## 🛠️ Services & Inventory
 
@@ -126,7 +141,9 @@ Most LXCs below were provisioned using the [Proxmox VE Helper-Scripts](https://c
 | **107** | [`jellyfin`](https://github.com/jellyfin/jellyfin)                   | LXC  | [Jellyfin](https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/install/jellyfin-install.sh`)      | Jellyfin is a Free Software Media System that puts you in control of managing and streaming your media.                                                           |
 | **108** | [`ubuntu playground`](https://github.com/ubuntu)                     | VM   | [Ubuntu Server OS ISO](https://ubuntu.com/download/server)                                                       | Host for [Coolify](https://github.com/coollabsio/coolify) and testing things.                                                                                     |                                                               |
 | **109** | [`hermesagent`](https://github.com/hermes-agent)                     | LXC  | [Hermes Agent](https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/install/hermesagent-install.sh) | Hermes Agent service.                                                                                                                                             |
+| **110** | [`dokploy server`](https://dokploy.com)                           | VM   | [Ubuntu Server OS ISO](https://ubuntu.com/download/server)                                                       | Host for [Dokploy](https://dokploy.com) and application deployment.                                                                                               |
 | **111** | [`sure test`]()                               | LXC  | [Sure](https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/install/odoo-install.sh)               | Sure is personal finance app for everyone (by everyone).                                      |
+| **112** | [`twenty`](https://twenty.com)                                        | LXC  | [Twenty](https://community-scripts.org/scripts/twenty)                                                            | Twenty is an open-source CRM alternative to Salesforce.                                                                                                            |
 | **113** | [`erpnext`](https://github.com/frappe/erpnext)                       | LXC  | [ERPNext](https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/install/erpnext-install.sh)         | ERPNext is a full-featured open source ERP system built on the Frappe Framework.                                                                                  |
 
 ### 2. Docker Stacks
@@ -136,10 +153,10 @@ These services run inside the **Docker Host (LXC 101)**. Configurations for thes
 | Stack Name              | Services Included                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Config Location                                               |
 | :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------ |
 | **AI**                  | [LiteLLM](https://github.com/BerriAI/litellm), [Ollama](https://github.com/ollama/ollama), [Qdrant](https://github.com/qdrant/qdrant)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | [`/docker/ai-stack`](./docker/ai-stack)                       |
-| **Media**               | [Audiobookshelf](https://github.com/advplyr/audiobookshelf), [Bazarr](https://github.com/morpheus65535/bazarr), [Bookshelf](https://github.com/pennydreadful/bookshelf), [Dispatcharr](https://github.com/Dispatcharr/Dispatcharr), [Flaresolverr](https://github.com/FlareSolverr/FlareSolverr), [Gluetun](https://github.com/qdm12/gluetun), [JDownloader 2](https://github.com/jlesage/docker-jdownloader-2), [Seerr](https://github.com/seerr-team/seerr), [Lidarr](https://github.com/Lidarr/Lidarr),[Plex](https://www.plex.tv/media-server-downloads/), [Prowlarr](https://github.com/Prowlarr/Prowlarr), [Radarr](https://github.com/Radarr/Radarr), [Sonarr](https://github.com/Sonarr/Sonarr), [Qbittorrent](https://github.com/qbittorrent/qBittorrent) | [`/docker/media-stack`](./docker/media-stack)                 |
+| **Media**               | [Audiobookshelf](https://github.com/advplyr/audiobookshelf), [Bazarr](https://github.com/morpheus65535/bazarr), [Bookshelf](https://github.com/pennydreadful/bookshelf), [Dispatcharr](https://github.com/Dispatcharr/Dispatcharr), [Flaresolverr](https://github.com/FlareSolverr/FlareSolverr), [Gluetun](https://github.com/qdm12/gluetun), [JDownloader 2](https://github.com/jlesage/docker-jdownloader-2), [JDownloader Bridge](https://github.com/LifeofDan-EL/homelab), [Seerr](https://github.com/seerr-team/seerr), [Lidarr](https://github.com/Lidarr/Lidarr), [Plex](https://www.plex.tv/media-server-downloads/), [Prowlarr](https://github.com/Prowlarr/Prowlarr), [Radarr](https://github.com/Radarr/Radarr), [Sonarr](https://github.com/Sonarr/Sonarr), [Qbittorrent](https://github.com/qbittorrent/qBittorrent), [Wizarr](https://github.com/Wizarrrr/wizarr) | [`/docker/media-stack`](./docker/media-stack)                 |
 | **n8n**                 | [Cloudflared](https://github.com/cloudflare/cloudflared), [Gotenberg](https://github.com/gotenberg/gotenberg), [n8n](https://github.com/n8n-io/n8n), [Postgres](https://github.com/postgres/postgres), [Redis](https://github.com/redis/redis)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | [`/docker/n8n-stack`](./docker/n8n-stack)                     |
 | **Nginx Proxy Manager** | [Maria DB](https://github.com/jc21/docker-mariadb-aria) , [Nginx](https://github.com/nginx/nginx)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | [`/docker/nginx-proxy-manager`](./docker/nginx-proxy-manager) |
-| **Observability**       | [Alloy](https://github.com/grafana/alloy), [Grafana](https://github.com/grafana/grafana), [Kuma](https://github.com/louislam/uptime-kuma), [Loki](https://github.com/grafana/loki), [Prometheus](https://github.com/prometheus/prometheus/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | [`/docker/observability-stack`](./docker/observability-stack) |
+| **Observability**       | [Alloy](https://github.com/grafana/alloy), [Grafana](https://github.com/grafana/grafana), [InfluxDB v1](https://github.com/influxdata/influxdb), [InfluxDB v2](https://github.com/influxdata/influxdb), [Kuma](https://github.com/louislam/uptime-kuma), [Loki](https://github.com/grafana/loki), [Prometheus](https://github.com/prometheus/prometheus/)                                                                                                                                                                                                                                                                                                                                                                                       | [`/docker/observability-stack`](./docker/observability-stack) |
 | **Speedtest Tracker**   | [Speedtest Tracker ](https://github.com/alexjustesen/speedtest-tracker)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | [`/docker/speedtest`](./docker/speedtest)                     |
 | **Sure App**            | [Sure app](https://github.com/we-promise/sure), [Redis](https://github.com/redis/redis), [Postgres](https://github.com/postgres/postgres), [Postgres local backup ](https://github.com/prodrigestivill/docker-postgres-backup-local)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | [`/docker/sure-app`](./docker/sure-app)                       |
 | **Comic**               | [Kavita](https://github.com/Kareadita/Kavita), [Komga](https://github.com/gotson/komga)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | [`/docker/comic-stack`](./docker/comic-stack)                 |
@@ -163,6 +180,8 @@ These services run manually on the Ubuntu Server.
 
 ```text
 
+├── docs/
+│   └── topology.svg           # Topology diagram (hand-edited SVG)
 ├── docker/                    # Docker Compose files (LXC 101 Stacks)
 │   ├── ai-stack/           # ollama, LiteLLM, Qdrant
 │   │   └── docker-compose.yaml
@@ -176,7 +195,7 @@ These services run manually on the Ubuntu Server.
 │   │   └── docker-compose.yaml
 │   ├── n8n-stack/             # Cloudflared, n8n
 │   │   └── docker-compose.yaml
-│   ├── observability-stack/  # Alloy, Grafana, Kuma, Loki, Prometheus
+│   ├── observability-stack/  # Alloy, Grafana, Kuma, Loki, Prometheus, InfluxDB v1 & v2
 │   │   └── docker-compose.yaml
 │   ├── speedtest/             # Speedtest Tracker
 │   │   └── docker-compose.yaml
