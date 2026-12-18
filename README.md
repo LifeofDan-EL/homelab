@@ -25,7 +25,19 @@ The core infrastructure is built on [**Proxmox VE**](https://www.proxmox.com/en/
 | **Proxmox Host** | [HP 290 G1 SFF](https://support.hp.com/us-en/document/ish_4947891-4947986-16) | Intel Core i3-8100 @ 3.60GHz (4 Cores)           | 32GB (DDR4) | 94GB (Boot/Root) + 4TB Samsung 990 PRO SSD + 5TB Seagate One Touch HDD + 12TB Seagate Exos HDD | Linux 6.14.8-2-pve          |
 | **Router**       | [GL.iNet Flint 2 (GL-MT6000)](https://www.gl-inet.com/products/gl-mt6000/)    | MediaTek MT7986 (Filogic 830) Quad-core @ 2.0GHz | 1GB DDR4    | 8GB eMMC                                                                                       | OpenWrt 23.05 (Kernel 5.15) |
 
-> **Note:** System currently running PVE Manager 9.2.6
+> **Note:** System currently running PVE Manager 9.3.1
+
+### Storage Layout
+
+| Disk | Proxmox storage | Used for |
+| :--- | :--- | :--- |
+| 4TB Samsung 990 PRO SSD | `local-lvm` (LVM-thin) | Root disks of all LXCs and VMs |
+| 5TB Seagate One Touch HDD | `Storage` (dir) | Weekly backups (`dump/`), archived old disks (`archive/`) |
+| 12TB Seagate Exos HDD | `NAS` (dir, content: images, templates) | Only OMV's data disk (VM 106 `scsi1`, 10804 GiB / 11.6 TB qcow2) and VM 100's EFI disk |
+
+- Inside OMV (VM 106) the data disk is one GPT partition with ext4, **11.5 TB**, exported over NFS as `omv-media` and mounted in LXC 101 and LXC 107 at `/media/nas`.
+- The OMV disk is thin (qcow2), so it grows as the NAS fills. Keep nothing else on `NAS`: at 100% the qcow2 needs 10.55 TiB of the drive's 10.83 TiB, and a full drive would freeze OMV. The drive's root reserve is 1% (`tune2fs -m 1`).
+- Grown from 10.0 TB on 17 Dec 2026: `qm resize 106 scsi1 +<size>`, then inside OMV `growpart /dev/sdb 1` and `resize2fs /dev/sdb1` (both online).
 
 ---
 
@@ -227,8 +239,9 @@ These services run manually on the Ubuntu Server.
 
 ### Backups
 
-- **LXC/VM (System):** Backed up **Weekly** to two HDDs attached to the home server.
+- **LXC/VM (System):** LXC 101 (Docker host) is backed up **Weekly** (Fri 03:00, snapshot mode) to the `Storage` HDD, keeping the last 2.
   - A replication copy is sent to a work laptop's SSD to ensure redundancy.
+  - Other guests have no scheduled job yet.
 - **Docker (Data):** Backed up **Daily** to Cloudflare R2 using a custom backup script that encrypts data before upload.
 
 ### Updates
